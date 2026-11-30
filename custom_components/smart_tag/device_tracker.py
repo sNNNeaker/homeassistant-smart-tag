@@ -10,13 +10,15 @@ from homeassistant.components.device_tracker import (
     TrackerEntityDescription,
 )
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.event import async_track_state_change_event
 
 from .const import DOMAIN
 from .entity import SmartTagEntity
 
 if TYPE_CHECKING:
-    from homeassistant.core import HomeAssistant
+    from homeassistant.core import Event, EventStateChangedData, HomeAssistant
     from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
     from .coordinator import SmartTagCoordinator
@@ -45,19 +47,56 @@ class SmartTagBusTracker(SmartTagEntity, TrackerEntity):
     """Live position of the bus a student is riding."""
 
     _attr_location_accuracy = 0
+    # The picture token changes every 5 minutes; keep it out of the recorder.
+    _unrecorded_attributes = frozenset({"entity_picture"})
 
     def __init__(self, coordinator: SmartTagCoordinator, student_id: int) -> None:
         """Initialize the tracker."""
         super().__init__(coordinator, student_id, ENTITY_DESCRIPTION.key)
         self.entity_description = ENTITY_DESCRIPTION
+        self._tracking_photo = False
+
+    def _photo_entity_id(self) -> str | None:
+        """Return the entity id of this student's photo entity, if registered."""
+        registry = er.async_get(self.hass)
+        return registry.async_get_entity_id(
+            "image", DOMAIN, self.unique_id.removesuffix("school_bus") + "photo"
+        )
+
+    async def async_added_to_hass(self) -> None:
+        """Follow the photo entity once the tracker is added."""
+        await super().async_added_to_hass()
+        self._track_photo()
+
+    def _track_photo(self) -> None:
+        """Rewrite the state whenever the photo entity changes (new token)."""
+        if self._tracking_photo:
+            return
+        photo_id = self._photo_entity_id()
+        if photo_id is None:
+            return
+        self.async_on_remove(
+            async_track_state_change_event(
+                self.hass, [photo_id], self._async_photo_changed
+            )
+        )
+        self._tracking_photo = True
+
+    @callback
+    def _async_photo_changed(self, event: Event[EventStateChangedData]) -> None:  # noqa: ARG002
+        """Write the state again: a new photo or a rotated picture token."""
+        self.async_write_ha_state()
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Start following the photo entity (it may register late), then update."""
+        self._track_photo()
+        super()._handle_coordinator_update()
 
     @property
     def entity_picture(self) -> str | None:
         """Return the student's photo (map marker), if the account has one."""
-        registry = er.async_get(self.hass)
-        photo_id = registry.async_get_entity_id(
-            "image", DOMAIN, self.unique_id.removesuffix("school_bus") + "photo"
-        )
+        photo_id = self._photo_entity_id()
         state = self.hass.states.get(photo_id) if photo_id else None
         # An image entity always has a proxy URL; only use it when a photo exists.
         if state is None or state.state in (STATE_UNKNOWN, STATE_UNAVAILABLE):

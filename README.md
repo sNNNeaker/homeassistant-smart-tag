@@ -40,6 +40,12 @@ Polling is adaptive: every minute inside a ride window or while a student is on 
 - Delayed-start days (default none): weekdays on which the later morning route runs
 - Approach distance (default 1.5 km; shown in km or miles per your unit system)
 
+## Photo source
+
+By default the student's photo comes from the portal. To show a different picture instead, pick any `image` entity as the photo source: Settings → Devices & services → SMART tag → Configure → Photo sources (one form per student). Leave the field empty to use the portal photo again.
+
+The student's Photo entity then serves the picked entity's picture and shows it in the `photo_source` attribute. Everything that uses the photo follows, including the picture of the school bus tracker (the map marker). Chains across entities are followed; a source that loops back to itself is ignored with one warning in the log.
+
 ## Installation
 
 SMART tag is in the HACS community catalog, so you can find it by name; no custom repository is needed.
