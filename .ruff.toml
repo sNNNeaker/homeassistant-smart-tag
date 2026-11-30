@@ -37,3 +37,5 @@ max-complexity = 25
 
 [lint.per-file-ignores]
 "tests/*" = ["S101", "DTZ001", "PLR2004"]
+# Shared file, byte-identical in several repos: keep it as is.
+"custom_components/smart_tag/photo_source.py" = ["D213", "TCH003"]
