@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any
 
 from custom_components.smart_tag.photo_source import (
     ATTR_PHOTO_SOURCE,
+    photo_sources_from_input,
     resolve_photo_source,
 )
 
@@ -56,3 +57,25 @@ def test_too_long_chain_returns_none() -> None:
 def test_start_is_own_entity_returns_none() -> None:
     """Using the own entity as its source is a loop."""
     assert resolve_photo_source("image.own", "image.own", _getter({})) is None
+
+
+FIELDS = [
+    ("1", "Jane Doe", "image.jane_doe_photo"),
+    ("2", "John Doe", None),
+]
+
+
+def test_form_sets_and_clears_sources() -> None:
+    """A filled field sets the source; an empty field clears it."""
+    stored = {"2": "image.john_doe_old"}
+    result = photo_sources_from_input(
+        FIELDS, stored, {"Jane Doe": "image.jane_doe_other"}
+    )
+    assert result == {"1": "image.jane_doe_other"}
+
+
+def test_form_keeps_students_not_on_the_form() -> None:
+    """A student without a field (disabled device) keeps the stored source."""
+    stored = {"3": "image.hidden_student"}
+    result = photo_sources_from_input(FIELDS, stored, {})
+    assert result == {"3": "image.hidden_student"}

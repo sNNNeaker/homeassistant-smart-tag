@@ -42,7 +42,7 @@ Polling is adaptive: every minute inside a ride window or while a student is on 
 
 ## Photo source
 
-By default the student's photo comes from the portal. To show a different picture instead, pick any `image` entity as the photo source: Settings → Devices & services → SMART tag → Configure → Photo sources (one form per student). Leave the field empty to use the portal photo again.
+By default the student's photo comes from the portal. To show a different picture instead, pick any `image` entity as the photo source: Settings → Devices & services → SMART tag → Configure → Photo sources (one form, one field per student, labelled with the device name; students whose device is disabled are not listed). Leave the field empty to use the portal photo again.
 
 The student's Photo entity then serves the picked entity's picture and shows it in the `photo_source` attribute. Everything that uses the photo follows, including the picture of the school bus tracker (the map marker). Chains across entities are followed; a source that loops back to itself is ignored with one warning in the log.
 
